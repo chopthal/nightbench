@@ -1,0 +1,7 @@
+#!/bin/sh
+# One check command (handbook ch.6). Exit 0 only when everything passes.
+set -e
+cd "$(dirname "$0")/.."
+PY="${PYTHON:-.venv/bin/python}"
+"$PY" -m compileall -q src tests
+"$PY" -m pytest -q

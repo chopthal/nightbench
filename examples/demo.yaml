@@ -1,0 +1,42 @@
+# One case per verdict, on a simulated 100 ohm load.
+name: psu-demo
+device: {serial: SIM-0001, load_ohm: 100}
+limits: {max_voltage: 12, max_current: 0.2}
+faults: {noise_v: 0.002}
+retries: 2
+cases:
+  - id: output_5v
+    source: "Ohm's law, 5 V / 100 ohm"
+    steps:
+      - set_voltage: 5.0
+      - output_on
+      - check: {measure: voltage, expect: 5.0, tol: 0.02}
+      - check: {measure: current, expect: 0.05, tol: 0.001}
+
+  - id: output_5v_first_read_times_out
+    source: "Ohm's law, 5 V / 100 ohm"
+    faults: {timeouts_first_reads: 1}
+    steps:
+      - set_voltage: 5.0
+      - output_on
+      - check: {measure: voltage, expect: 5.0, tol: 0.02}
+
+  - id: output_10v_with_gain_error
+    source: "datasheet accuracy 0.5 %"
+    faults: {gain_error: 0.02}
+    steps:
+      - set_voltage: 10.0
+      - output_on
+      - check: {measure: voltage, expect: 10.0, tol: 0.05}
+
+  - id: output_3v_no_checks
+    steps:
+      - set_voltage: 3.0
+      - output_on
+      - output_off
+
+  - id: measure_before_output_on
+    source: "Ohm's law"
+    steps:
+      - set_voltage: 2.0
+      - check: {measure: voltage, expect: 2.0, tol: 0.02}

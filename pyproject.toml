@@ -1,0 +1,25 @@
+[project]
+name = "bench-verdict"
+version = "0.1.0"
+description = "Run agent-driven instrument tests overnight and get five-way verdicts plus a one-page report. Ships with a simulated instrument."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+bench-verdict = "bench_verdict.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

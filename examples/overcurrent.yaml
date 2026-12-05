@@ -1,0 +1,17 @@
+# The interlock trips on the first case and the rest of the run is not executed.
+name: psu-overcurrent
+device: {serial: SIM-0002, load_ohm: 50}
+limits: {max_voltage: 12, max_current: 0.2}
+cases:
+  - id: output_12v_into_50_ohm
+    source: "12 V / 50 ohm = 0.24 A, above the 0.2 A limit"
+    steps:
+      - set_voltage: 12.0
+      - output_on
+      - check: {measure: voltage, expect: 12.0, tol: 0.05}
+  - id: output_1v
+    source: "Ohm's law"
+    steps:
+      - set_voltage: 1.0
+      - output_on
+      - check: {measure: voltage, expect: 1.0, tol: 0.02}
