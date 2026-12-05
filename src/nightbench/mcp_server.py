@@ -1,7 +1,7 @@
 """MCP tools for an agent: dry-run a plan, run it, read the last report.
 
-The agent never gets raw instrument access. Hard limits come from the server's
-environment; a plan can only tighten them.
+The agent never gets raw instrument access. The bench file (device, allowed tools,
+limits) is chosen by a person through NIGHTBENCH_BENCH; a plan can only tighten it.
 """
 from __future__ import annotations
 
@@ -12,25 +12,23 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import report
-from .runner import HARD_LIMITS, load_plan, run_plan
-from .safety import Limits
+from .runner import load_bench, load_plan, run_plan
 
 OUT_DIR = Path(os.environ.get("NIGHTBENCH_OUT", "runs"))
-LIMITS = Limits(
-    float(os.environ.get("NIGHTBENCH_MAX_V", HARD_LIMITS.max_voltage)),
-    float(os.environ.get("NIGHTBENCH_MAX_A", HARD_LIMITS.max_current)),
-)
+BENCH_PATH = os.environ.get("NIGHTBENCH_BENCH") or None
 
 server = MCPServer(
     "nightbench",
     instructions="Always call dry_run before run. Only PASS counts as passing. "
-                 "Report FLAKY, INCONCLUSIVE and ERROR to the human instead of rerunning until green.",
+                 "Report FLAKY, INCONCLUSIVE and ERROR to the human instead of rerunning until green. "
+                 "Never edit a plan to make it pass.",
 )
 
 
 def _execute(plan_path: str, seed: int, dry_run: bool) -> dict:
     plan, sha = load_plan(plan_path)
-    result = run_plan(plan, sha, seed=seed, dry_run=dry_run, hard_limits=LIMITS)
+    bench, bench_sha = load_bench(BENCH_PATH)
+    result = run_plan(plan, sha, bench, bench_sha, seed=seed, dry_run=dry_run)
     run_dir = report.save(result, OUT_DIR)
     return {
         "passed": result.passed,
@@ -41,14 +39,21 @@ def _execute(plan_path: str, seed: int, dry_run: bool) -> dict:
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+def bench_info() -> dict:
+    """Show the bench this server drives: device, allowed tools, limits, safe state."""
+    bench, sha = load_bench(BENCH_PATH)
+    return {**bench, "sha256": sha}
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
 def dry_run(plan_path: str, seed: int = 0) -> dict:
-    """Validate a plan against limits and the state machine. Sends nothing to the instrument."""
+    """Validate a plan against the bench's tools and limits. Sends nothing to the instrument."""
     return _execute(plan_path, seed, dry_run=True)
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 def run(plan_path: str, seed: int = 0) -> dict:
-    """Run a plan on the (simulated) instrument and write run.json + report.md."""
+    """Run a plan on the bench and write run.json + report.md."""
     return _execute(plan_path, seed, dry_run=False)
 
 

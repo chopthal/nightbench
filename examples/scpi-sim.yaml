@@ -1,0 +1,39 @@
+# Run with: nightbench run examples/scpi-sim.yaml --bench benches/labmcp-scpi-sim.yaml
+# The labmcp-scpi simulator slews its output with a 20 ms time constant.
+name: scpi-psu-smoke
+retries: 2
+cases:
+  - id: output_5v_settled
+    source: "Ohm's law, 5 V / 100 ohm"
+    steps:
+      - call: {tool: scpi_write, args: {command: "VOLT 5;CURR 0.2"}}
+      - call: {tool: scpi_write, args: {command: "OUTP ON"}}
+      - wait: 0.2
+      - check: {tool: scpi_query, args: {command: "MEAS:VOLT:DC?"}, field: response, expect: 5.0, tol: 0.01}
+      - check: {tool: scpi_query, args: {command: "MEAS:CURR:DC?"}, field: response, expect: 0.05, tol: 0.0005}
+
+  - id: output_5v_read_without_settling
+    source: "Ohm's law, 5 V / 100 ohm"
+    steps:
+      - call: {tool: scpi_write, args: {command: "VOLT 5;CURR 0.2"}}
+      - call: {tool: scpi_write, args: {command: "OUTP ON"}}
+      - check: {tool: scpi_query, args: {command: "MEAS:VOLT:DC?"}, field: response, expect: 5.0, tol: 0.01}
+
+  - id: constant_current_mode
+    source: "current limit 0.03 A × 100 ohm = 3 V"
+    steps:
+      - call: {tool: scpi_write, args: {command: "VOLT 10;CURR 0.03"}}
+      - call: {tool: scpi_write, args: {command: "OUTP ON"}}
+      - wait: 0.2
+      - check: {tool: scpi_query, args: {command: "MEAS:VOLT:DC?"}, field: response, expect: 3.0, tol: 0.01}
+
+  - id: undefined_scpi_header
+    source: "SCPI-99 error -113"
+    steps:
+      - call: {tool: scpi_write, args: {command: "VOLT:BOGUS 1"}}
+      - check: {tool: scpi_query, args: {command: "MEAS:VOLT:DC?"}, field: response, expect: 0.0, tol: 0.01}
+
+  - id: output_20v_over_bench_limit
+    source: "bench limit 12 V"
+    steps:
+      - call: {tool: scpi_write, args: {command: "VOLT 20"}}

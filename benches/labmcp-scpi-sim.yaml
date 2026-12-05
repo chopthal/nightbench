@@ -1,0 +1,15 @@
+# K-Dense labmcp-scpi in --simulate mode: a 0-30 V / 3 A supply into 100 ohm, with a DMM.
+# Install: pip install "nightbench[scpi]". Written by a person; plans can only tighten these.
+name: labmcp-scpi-sim
+device:
+  mcp: {command: labmcp-scpi, args: [--simulate]}
+  ok_field: ok            # labmcp-scpi reports SCPI errors as ok: false
+identify: {tool: identify}
+tools: [identify, scpi_write, scpi_query]
+limits:
+  arg_limits:
+    - {tool: scpi_write, arg: command, pattern: 'VOLT\w*(?::LEV\w*)?\s+([0-9.eE+-]+)', max: 12, label: "set voltage (V)"}
+    - {tool: scpi_write, arg: command, pattern: 'CURR\w*(?::LEV\w*)?\s+([0-9.eE+-]+)', max: 0.5, label: "current limit (A)"}
+  monitor: {tool: scpi_query, args: {command: "MEAS:CURR:DC?"}, field: response, max: 0.5}
+safe_state:
+  - {tool: scpi_write, args: {command: "OUTP OFF"}}

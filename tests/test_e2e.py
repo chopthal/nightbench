@@ -21,7 +21,7 @@ def test_demo_plan_produces_all_five_verdicts(tmp_path):
         "output_5v_first_read_times_out": "FLAKY",
         "output_10v_with_gain_error": "FAIL",
         "output_3v_no_checks": "INCONCLUSIVE",
-        "measure_before_output_on": "ERROR",
+        "output_40v_over_bench_limit": "ERROR",
     }
     assert code == 1 and data["passed"] is False
     assert "**NOT PASSED**" in report
@@ -38,7 +38,7 @@ def test_same_seed_same_result(tmp_path):
 def test_interlock_trip_stops_the_run(tmp_path):
     _, data, report = run_cli(tmp_path, "overcurrent.yaml")
     verdicts = [(c["id"], c["verdict"]) for c in data["cases"]]
-    assert verdicts == [("output_12v_into_50_ohm", "ERROR"), ("output_1v", "INCONCLUSIVE")]
+    assert verdicts == [("output_5v_above_tightened_limit", "ERROR"), ("output_1v", "INCONCLUSIVE")]
     assert "interlock trip" in data["stopped"]
     assert "**Stopped:**" in report
 
@@ -47,7 +47,7 @@ def test_dry_run_sends_nothing_and_judges_nothing(tmp_path):
     _, data, report = run_cli(tmp_path, "demo.yaml", "--dry-run")
     verdicts = {c["id"]: c["verdict"] for c in data["cases"]}
     assert verdicts["output_5v"] == "INCONCLUSIVE"
-    assert verdicts["measure_before_output_on"] == "ERROR"
+    assert verdicts["output_40v_over_bench_limit"] == "ERROR"
     assert data["sent_commands"] == []
     assert "commands sent to device: 0" in report
 
@@ -79,3 +79,27 @@ def test_first_real_run_after_dry_run_has_no_baseline(tmp_path):
     run_cli(tmp_path, "demo.yaml", "--dry-run")
     _, _, report = run_cli(tmp_path, "demo.yaml")
     assert "no previous run to compare" in report
+
+
+BENCHES = Path(__file__).parent.parent / "benches"
+
+
+def test_runs_on_labmcp_scpi_simulator_over_mcp(tmp_path):
+    """Another project's instrument MCP server, driven over stdio like an agent would."""
+    code, data, report = run_cli(tmp_path, "scpi-sim.yaml", "--bench", str(BENCHES / "labmcp-scpi-sim.yaml"))
+    verdicts = {c["id"]: c["verdict"] for c in data["cases"]}
+    assert verdicts == {
+        "output_5v_settled": "PASS",
+        "output_5v_read_without_settling": "FAIL",
+        "constant_current_mode": "PASS",
+        "undefined_scpi_header": "ERROR",
+        "output_20v_over_bench_limit": "ERROR",
+    }
+    assert not any("VOLT 20" in c for c in data["sent_commands"])
+    assert "LabMCP SIM-DMM-PSU SIM000001" in report
+
+
+def test_scpi_dry_run_does_not_start_the_server(tmp_path):
+    _, data, _ = run_cli(tmp_path, "scpi-sim.yaml", "--bench", str(BENCHES / "labmcp-scpi-sim.yaml"), "--dry-run")
+    assert data["sent_commands"] == []
+    assert data["device"] == "labmcp-scpi-sim"

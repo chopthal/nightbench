@@ -1,12 +1,14 @@
-"""A fake bench power supply driving a resistive load, with a built-in DMM."""
+"""Built-in simulated bench: a power supply driving a resistive load, with a DMM.
+
+Exposed as tools, like an instrument MCP server: identify, set_voltage, output, measure.
+"""
 from __future__ import annotations
 
 import random
 from dataclasses import dataclass, fields
+from typing import Any
 
-
-class DeviceTimeout(Exception):
-    """The instrument did not answer in time."""
+from .devices import DeviceError
 
 
 @dataclass
@@ -29,50 +31,56 @@ class Faults:
 
 class SimPSU:
     model = "SIM-PSU-30V3A"
+    tool_names = {"identify", "set_voltage", "output", "measure"}
 
-    def __init__(self, serial: str = "SIM-0001", load_ohm: float = 100.0,
-                 faults: Faults | None = None, seed: int = 0):
+    def __init__(self, serial: str = "SIM-0001", load_ohm: float = 100.0, seed: int = 0):
         self.serial = serial
         self.load_ohm = load_ohm
         self.rng = random.Random(seed)
         self.setpoint_v = 0.0
-        self.output = False
+        self.output_on = False
         self.log: list[str] = []
         self._reads = 0
-        self.apply_faults(faults or Faults())
+        self.apply_faults(Faults())
 
     def apply_faults(self, faults: Faults) -> None:
         self.faults = faults
         self._timeouts_left = faults.timeouts_first_reads
 
-    def identify(self) -> str:
-        self.log.append("*IDN?")
-        return f"{self.model},{self.serial}"
+    def call(self, tool: str, args: dict[str, Any]) -> dict:
+        self.log.append(f"{tool} {args}")
+        try:
+            return self._call(tool, args)
+        except (KeyError, TypeError, ValueError) as e:
+            raise DeviceError(f"{tool}: bad arguments {args}: {e!r}") from e
 
-    def set_voltage(self, volts: float) -> None:
-        self.log.append(f"VOLT {volts}")
-        self.setpoint_v = volts
+    def _call(self, tool: str, args: dict[str, Any]) -> dict:
+        if tool == "identify":
+            return {"model": self.model, "serial": self.serial}
+        if tool == "set_voltage":
+            self.setpoint_v = float(args["volts"])
+            return {"ok": True}
+        if tool == "output":
+            self.output_on = bool(args["enabled"])
+            return {"ok": True}
+        if tool == "measure":
+            return {"value": self._measure(args["quantity"])}
+        raise DeviceError(f"unknown tool: {tool}")
 
-    def output_on(self) -> None:
-        self.log.append("OUTP ON")
-        self.output = True
-
-    def output_off(self) -> None:
-        self.log.append("OUTP OFF")
-        self.output = False
-
-    def measure(self, quantity: str) -> float:
-        self.log.append(f"MEAS:{quantity.upper()}?")
+    def _measure(self, quantity: str) -> float:
         if self._timeouts_left > 0:
             self._timeouts_left -= 1
-            raise DeviceTimeout(f"{quantity} read timed out")
+            raise DeviceError(f"{quantity} read timed out")
         if self.rng.random() < self.faults.timeout_rate:
-            raise DeviceTimeout(f"{quantity} read timed out")
+            raise DeviceError(f"{quantity} read timed out")
         self._reads += 1
-        v = self.setpoint_v * (1 + self.faults.gain_error) if self.output else 0.0
+        v = self.setpoint_v * (1 + self.faults.gain_error) if self.output_on else 0.0
         v += self.faults.drift_v_per_read * self._reads + self.rng.gauss(0, self.faults.noise_v)
         if quantity == "voltage":
             return v
         if quantity == "current":
             return v / self.load_ohm
-        raise ValueError(f"unknown quantity: {quantity}")
+        raise DeviceError(f"unknown quantity: {quantity}")
+
+    def close(self) -> None:
+        pass

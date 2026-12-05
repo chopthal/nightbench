@@ -85,9 +85,12 @@ def render(result: RunResult, meta: dict, prev: dict | None = None) -> str:
 
     lines += ["", "## Run info", "",
               f"- started (UTC): {meta['started_utc']}", f"- tool commit: {meta['tool_commit']}",
-              f"- device: {result.device} (simulated)", f"- seed: {result.seed}",
+              f"- bench: {result.bench_name} (sha256 {result.bench_sha256[:12]})",
+              f"- device: {result.device}", f"- seed: {result.seed}",
               f"- plan sha256: {result.plan_sha256[:12]}",
-              f"- limits: {result.limits.max_voltage} V, {result.limits.max_current} A",
+              f"- allowed tools: {', '.join(sorted(result.rules.tools))}",
+              f"- arg limits: {'; '.join(f'{a.label or a.tool + chr(46) + a.arg} ≤ {a.max}' for a in result.rules.arg_limits) or 'none'}",
+              f"- monitor: {f'{result.rules.monitor.tool} {result.rules.monitor.args} ≤ {result.rules.monitor.max}' if result.rules.monitor else 'none'}",
               f"- commands sent to device: {len(result.sent_commands)}"
               + (f" (dry-run recorded {len(result.planned_commands)})" if result.dry_run else ""), ""]
     return "\n".join(lines)

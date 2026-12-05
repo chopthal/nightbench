@@ -1,0 +1,11 @@
+# Built-in simulated bench, used when no --bench is given.
+name: builtin-sim-psu
+device: {builtin: sim-psu, serial: SIM-0001, load_ohm: 100}
+identify: {tool: identify}
+tools: [identify, set_voltage, output, measure]
+limits:
+  arg_limits:
+    - {tool: set_voltage, arg: volts, max: 30, label: "set voltage (V)"}
+  monitor: {tool: measure, args: {quantity: current}, max: 3.0}
+safe_state:
+  - {tool: output, args: {enabled: false}}
