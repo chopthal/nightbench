@@ -1,9 +1,9 @@
 {
   "mcpServers": {
-    "bench-verdict": {
-      "command": ".venv/bin/bench-verdict",
+    "nightbench": {
+      "command": ".venv/bin/nightbench",
       "args": ["mcp"],
-      "env": { "BENCH_VERDICT_OUT": "runs", "BENCH_VERDICT_MAX_V": "12", "BENCH_VERDICT_MAX_A": "0.5" }
+      "env": { "NIGHTBENCH_OUT": "runs", "NIGHTBENCH_MAX_V": "12", "NIGHTBENCH_MAX_A": "0.5" }
     }
   }
 }

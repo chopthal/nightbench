@@ -2,7 +2,7 @@
 
 | 기능 | 확인 방법 | 자동 |
 |---|---|---|
-| 판정 다섯 | `bench-verdict run examples/demo.yaml` → 케이스마다 판정이 하나씩 다르게 나온다 | `tests/test_e2e.py` |
+| 판정 다섯 | `nightbench run examples/demo.yaml` → 케이스마다 판정이 하나씩 다르게 나온다 | `tests/test_e2e.py` |
 | dry-run | `--dry-run` → 리포트에 `commands sent to device: 0`, run.json `sent_commands` 비어 있음 | 자동 |
 | 인터록 트립 | `examples/overcurrent.yaml` → 첫 케이스 ERROR, 나머지 INCONCLUSIVE, `Stopped:` 표시 | 자동 |
 | 새로 깨진 것 | 같은 폴더에 두 번 돌리고 두 번째에 기대값을 틀리게 → 맨 위 섹션에 `PASS → FAIL` | 자동 |

@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from bench_verdict.cli import main
+from nightbench.cli import main
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 

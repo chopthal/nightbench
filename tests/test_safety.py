@@ -1,7 +1,7 @@
 import pytest
 
-from bench_verdict.safety import GuardedPSU, InterlockError, InterlockTrip, Limits, StateError
-from bench_verdict.sim import SimPSU
+from nightbench.safety import GuardedPSU, InterlockError, InterlockTrip, Limits, StateError
+from nightbench.sim import SimPSU
 
 
 def guarded(load_ohm=100.0, dry_run=False):

@@ -8,7 +8,7 @@ from .runner import load_plan, run_plan
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="bench-verdict")
+    p = argparse.ArgumentParser(prog="nightbench")
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="run a test plan and write a report")
     r.add_argument("plan")

@@ -15,14 +15,14 @@ from . import report
 from .runner import HARD_LIMITS, load_plan, run_plan
 from .safety import Limits
 
-OUT_DIR = Path(os.environ.get("BENCH_VERDICT_OUT", "runs"))
+OUT_DIR = Path(os.environ.get("NIGHTBENCH_OUT", "runs"))
 LIMITS = Limits(
-    float(os.environ.get("BENCH_VERDICT_MAX_V", HARD_LIMITS.max_voltage)),
-    float(os.environ.get("BENCH_VERDICT_MAX_A", HARD_LIMITS.max_current)),
+    float(os.environ.get("NIGHTBENCH_MAX_V", HARD_LIMITS.max_voltage)),
+    float(os.environ.get("NIGHTBENCH_MAX_A", HARD_LIMITS.max_current)),
 )
 
 server = MCPServer(
-    "bench-verdict",
+    "nightbench",
     instructions="Always call dry_run before run. Only PASS counts as passing. "
                  "Report FLAKY, INCONCLUSIVE and ERROR to the human instead of rerunning until green.",
 )

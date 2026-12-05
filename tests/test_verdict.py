@@ -1,4 +1,4 @@
-from bench_verdict.verdict import Attempt, Verdict, judge
+from nightbench.verdict import Attempt, Verdict, judge
 
 ok = Attempt(checks_passed=2)
 wrong = Attempt(checks_passed=1, failures=["voltage 5.3, expected 5.0 ± 0.02"])

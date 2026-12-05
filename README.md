@@ -1,7 +1,7 @@
-# bench-verdict
+# nightbench
 
 Instrument MCP servers already exist (vendor ones, LabMCP, labmcp-scpi). They let an agent drive the bench.
-**bench-verdict answers the next question: after a night of agent-driven runs, what actually passed?**
+**nightbench answers the next question: after a night of agent-driven runs, what actually passed?**
 
 It runs a YAML test plan against an instrument behind interlocks, retries, and gives every case one of five verdicts.
 Only PASS counts as passing.
@@ -22,9 +22,9 @@ No hardware needed. v0.1 ships a simulated power supply + DMM with fault injecti
 
 ```sh
 python -m venv .venv && .venv/bin/pip install -e ".[mcp,dev]"
-.venv/bin/bench-verdict run examples/demo.yaml          # one case per verdict
-.venv/bin/bench-verdict run examples/demo.yaml --dry-run # records commands, sends nothing
-.venv/bin/bench-verdict run examples/overcurrent.yaml   # interlock trips, run stops
+.venv/bin/nightbench run examples/demo.yaml          # one case per verdict
+.venv/bin/nightbench run examples/demo.yaml --dry-run # records commands, sends nothing
+.venv/bin/nightbench run examples/overcurrent.yaml   # interlock trips, run stops
 ```
 
 Exit code is 0 only when every case is PASS.
@@ -32,9 +32,9 @@ Exit code is 0 only when every case is PASS.
 ## As an MCP server
 
 ```json
-{ "mcpServers": { "bench-verdict": {
-  "command": "/path/to/.venv/bin/bench-verdict", "args": ["mcp"],
-  "env": { "BENCH_VERDICT_MAX_V": "12", "BENCH_VERDICT_MAX_A": "0.5" } } } }
+{ "mcpServers": { "nightbench": {
+  "command": "/path/to/.venv/bin/nightbench", "args": ["mcp"],
+  "env": { "NIGHTBENCH_MAX_V": "12", "NIGHTBENCH_MAX_A": "0.5" } } } }
 ```
 
 Tools: `dry_run`, `run`, `last_report`. The agent never gets raw instrument access.
