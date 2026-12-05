@@ -26,8 +26,10 @@ class ArgLimit:
     label: str = ""
 
     def violation(self, tool: str, args: dict) -> str | None:
-        if tool != self.tool or self.arg not in args:
+        if tool != self.tool:
             return None
+        if self.arg not in args:
+            return f"{tool} must pass '{self.arg}' because the bench limits it; got {sorted(args)}"
         raw = args[self.arg]
         values = ([float(m) for m in re.findall(self.pattern, str(raw), flags=re.I)]
                   if self.pattern else [float(raw)])
