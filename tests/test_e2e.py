@@ -61,3 +61,21 @@ def test_newly_broken_case_is_listed_first(tmp_path):
     report = (sorted(p for p in tmp_path.iterdir() if p.is_dir())[-1] / "report.md").read_text()
     newly = report.split("## Newly broken since last run")[1].split("##")[0]
     assert "`output_5v`: PASS → FAIL" in newly
+
+
+def test_dry_run_is_not_the_baseline_for_newly_broken(tmp_path):
+    run_cli(tmp_path, "demo.yaml")
+    run_cli(tmp_path, "demo.yaml", "--dry-run")
+    plan = (EXAMPLES / "demo.yaml").read_text().replace("expect: 0.05, tol: 0.001", "expect: 0.06, tol: 0.001")
+    broken = tmp_path / "broken.yaml"
+    broken.write_text(plan)
+    main(["run", str(broken), "--out", str(tmp_path)])
+    report = (sorted(p for p in tmp_path.iterdir() if p.is_dir())[-1] / "report.md").read_text()
+    newly = report.split("## Newly broken since last run")[1].split("##")[0]
+    assert "`output_5v`: PASS → FAIL" in newly
+
+
+def test_first_real_run_after_dry_run_has_no_baseline(tmp_path):
+    run_cli(tmp_path, "demo.yaml", "--dry-run")
+    _, _, report = run_cli(tmp_path, "demo.yaml")
+    assert "no previous run to compare" in report
