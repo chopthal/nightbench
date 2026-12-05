@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "bench-verdict": {
+      "command": ".venv/bin/bench-verdict",
+      "args": ["mcp"],
+      "env": { "BENCH_VERDICT_OUT": "runs", "BENCH_VERDICT_MAX_V": "12", "BENCH_VERDICT_MAX_A": "0.5" }
+    }
+  }
+}

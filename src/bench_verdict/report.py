@@ -29,8 +29,12 @@ def _git_commit() -> str:
 
 
 def _previous(out_dir: Path) -> dict | None:
-    runs = sorted(p for p in out_dir.glob("*/run.json"))
-    return json.loads(runs[-1].read_text()) if runs else None
+    """The latest real run. A dry-run judges nothing, so it is never the baseline."""
+    for path in sorted(out_dir.glob("*/run.json"), reverse=True):
+        data = json.loads(path.read_text())
+        if not data.get("dry_run"):
+            return data
+    return None
 
 
 def save(result: RunResult, out_dir: str | Path = "runs") -> Path:
