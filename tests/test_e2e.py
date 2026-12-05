@@ -103,3 +103,11 @@ def test_scpi_dry_run_does_not_start_the_server(tmp_path):
     _, data, _ = run_cli(tmp_path, "scpi-sim.yaml", "--bench", str(BENCHES / "labmcp-scpi-sim.yaml"), "--dry-run")
     assert data["sent_commands"] == []
     assert data["device"] == "labmcp-scpi-sim"
+
+
+def test_runs_your_own_python_instrument_class(tmp_path):
+    code, data, report = run_cli(tmp_path, "python-toy.yaml", "--bench", str(BENCHES / "python-toy-psu.yaml"))
+    verdicts = {c["id"]: c["verdict"] for c in data["cases"]}
+    assert verdicts == {"output_5v_settled": "PASS", "bad_argument_name": "ERROR"}
+    assert not any("voltage" in c and "set_voltage" in c and "'voltage'" in c for c in data["sent_commands"])
+    assert "Toy PSU-1 TOY-42" in report

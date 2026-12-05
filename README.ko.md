@@ -28,6 +28,8 @@ nightbench는 리모컨을 새로 만들지 않습니다. 그 위에 얹혀서 �
                   (지킴·채점·보고)     (예: labmcp-scpi)    (또는 가짜 장비)
 ```
 
+장비에 닿는 길은 셋입니다: 내장 가짜 장비, 남이 만든 장비 MCP 서버, 내가 가진 Python 클래스.
+
 파일은 두 개이고, 쓰는 사람이 다릅니다.
 
 - **벤치 파일** (사람이 한 번 씀): 어떤 장비 서버를 띄울지, 그 서버의 어떤 도구를 허용할지, 한계값, 감시값, 안전 상태.
@@ -67,6 +69,32 @@ python -m venv .venv && .venv/bin/pip install -e ".[scpi,dev]"
 
 마지막 예제에는 실제 시험에서 흔한 함정이 들어 있습니다. 출력을 켜자마자 재면 전압이 아직 다 안 올라와서 FAIL이 나옵니다.
 모든 케이스가 PASS일 때만 종료 코드 0(성공 신호)을 냅니다. 실행마다 `runs/<시각>/run.json`과 `report.md`가 남습니다.
+
+## 내 장비 코드 바로 연결하기
+
+이미 장비를 다루는 Python 클래스가 있다면 벤치 파일에서 그 클래스를 가리키면 됩니다. MCP 서버는 필요 없습니다.
+
+```yaml
+# benches/python-toy-psu.yaml
+device:
+  python: drivers.toy_psu:ToyPSU   # 이미 가진 모듈:클래스
+  path: ../examples                # import 경로 (벤치 파일 기준)
+  kwargs: {load_ohm: 100}          # 생성자 인자
+tools: [idn, set_voltage, output_on, output_off, read_voltage, read_current]
+limits:
+  arg_limits: [{tool: set_voltage, arg: volts, max: 12}]
+  monitor: {tool: read_current, args: {}, max: 0.2}
+safe_state: [{tool: output_off}]
+```
+
+허용한 도구 하나가 메서드 하나입니다. 인자는 이름을 붙여 넘깁니다. 메서드는 숫자, dict, 또는 아무것도 안 돌려줘도 됩니다.
+메서드에서 난 예외는 모두 ERROR가 됩니다. 한계가 걸린 메서드는 그 인자를 반드시 넘겨야 합니다. 그래서 인자 이름을 바꿔서 한계를 피해 갈 수 없습니다.
+
+```sh
+.venv/bin/nightbench run examples/python-toy.yaml --bench benches/python-toy-psu.yaml
+```
+
+장비 코드와 벤치 파일은 내 저장소에 두고, nightbench는 패키지로 가져다 쓰기만 합니다.
 
 ## 에이전트에게 맡기기
 

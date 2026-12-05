@@ -1,0 +1,14 @@
+# Your own Python instrument class, called directly. No MCP server in between.
+name: python-toy-psu
+device:
+  python: drivers.toy_psu:ToyPSU      # module:Class
+  path: ../examples                   # added to the import path, relative to this file
+  kwargs: {load_ohm: 100}
+identify: {tool: idn}
+tools: [idn, set_voltage, output_on, output_off, read_voltage, read_current]
+limits:
+  arg_limits:
+    - {tool: set_voltage, arg: volts, max: 12, label: "set voltage (V)"}
+  monitor: {tool: read_current, args: {}, max: 0.2}
+safe_state:
+  - {tool: output_off}

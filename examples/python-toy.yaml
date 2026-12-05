@@ -1,0 +1,19 @@
+# Run with: nightbench run examples/python-toy.yaml --bench benches/python-toy-psu.yaml
+name: python-toy-smoke
+cases:
+  - id: output_5v_settled
+    source: "Ohm's law, 5 V / 100 ohm"
+    steps:
+      - call: {tool: set_voltage, args: {volts: 5}}
+      - call: {tool: output_on}
+      - wait: 0.1
+      - check: {tool: read_voltage, expect: 5.0, tol: 0.01}
+      - check: {tool: read_current, expect: 0.05, tol: 0.0005}
+
+  - id: bad_argument_name
+    source: "Ohm's law"
+    steps:
+      - call: {tool: set_voltage, args: {voltage: 5}}
+      - call: {tool: output_on}
+      - wait: 0.1
+      - check: {tool: read_voltage, expect: 5.0, tol: 0.01}

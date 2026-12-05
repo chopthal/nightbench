@@ -29,6 +29,8 @@ agent ──MCP──> nightbench ──MCP──> instrument server ──> ins
                 report)
 ```
 
+Three ways to reach an instrument: the built-in simulator, another instrument MCP server, or your own Python class.
+
 Two files, written by different people:
 
 - **Bench file** (a person writes it once): which instrument server to start, which of its tools are allowed, limits, the monitor, and the safe state.
@@ -66,6 +68,32 @@ python -m venv .venv && .venv/bin/pip install -e ".[scpi,dev]"
 
 The last one shows a real-world trap: reading right after `OUTP ON`, before the output settles, gives a FAIL.
 The exit code is 0 only when every case is PASS. Each run writes `runs/<time>/run.json` and `report.md`.
+
+## Connect your own instrument code
+
+Already have a Python class for your instrument? Point the bench at it. No MCP server needed.
+
+```yaml
+# benches/python-toy-psu.yaml
+device:
+  python: drivers.toy_psu:ToyPSU   # module:Class you already have
+  path: ../examples                # import path, relative to the bench file
+  kwargs: {load_ohm: 100}          # constructor arguments
+tools: [idn, set_voltage, output_on, output_off, read_voltage, read_current]
+limits:
+  arg_limits: [{tool: set_voltage, arg: volts, max: 12}]
+  monitor: {tool: read_current, args: {}, max: 0.2}
+safe_state: [{tool: output_off}]
+```
+
+Each allowed tool is a method, called with keyword arguments. A method may return a number, a dict, or nothing.
+Any exception becomes ERROR. A call to a limited method must pass the limited argument, so renaming it cannot slip past the limit.
+
+```sh
+.venv/bin/nightbench run examples/python-toy.yaml --bench benches/python-toy-psu.yaml
+```
+
+Your driver and bench file stay in your own repository. nightbench is just a dependency.
 
 ## Give it to an agent
 

@@ -85,3 +85,42 @@ class MCPDevice:
             pass
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(timeout=5)
+
+
+class PythonDevice:
+    """Wraps your own instrument class. Each allowed tool is a method; args are keyword arguments.
+
+    A method may return a dict, a number ({"value": x}), or None ({"ok": True}).
+    Any exception it raises becomes an ERROR, never a crash.
+    """
+
+    def __init__(self, target: str, kwargs: dict | None = None, path: str | None = None):
+        import importlib
+        import sys
+
+        module_name, _, class_name = target.partition(":")
+        if not class_name:
+            raise ValueError(f"python device must look like 'package.module:ClassName', got '{target}'")
+        if path and path not in sys.path:
+            sys.path.insert(0, path)
+        try:
+            cls = getattr(importlib.import_module(module_name), class_name)
+            self.obj = cls(**(kwargs or {}))
+        except Exception as e:
+            raise DeviceError(f"could not create {target}: {e!r}") from e
+        self.log: list[str] = []
+        self.tool_names = {n for n in dir(self.obj) if not n.startswith("_") and callable(getattr(self.obj, n))}
+
+    def call(self, tool: str, args: dict[str, Any]) -> dict:
+        self.log.append(f"{tool} {args}")
+        try:
+            result = getattr(self.obj, tool)(**args)
+        except Exception as e:
+            raise DeviceError(f"{tool} {args}: {type(e).__name__}: {e}") from e
+        if isinstance(result, dict):
+            return result
+        return {"ok": True} if result is None else {"value": result}
+
+    def close(self) -> None:
+        if callable(getattr(self.obj, "close", None)):
+            self.obj.close()

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from .devices import DeviceError, MCPDevice
+from .devices import DeviceError, MCPDevice, PythonDevice
 from .safety import Guard, InterlockError, InterlockTrip, Rules, read_number
 from .sim import Faults, SimPSU
 from .verdict import Attempt, Verdict, judge
@@ -68,7 +68,9 @@ def load_plan(path: str | Path) -> tuple[dict, str]:
 
 
 def load_bench(path: str | Path | None = None) -> tuple[dict, str]:
-    bench, sha = _load(path or BUILTIN_BENCH)
+    path = Path(path or BUILTIN_BENCH)
+    bench, sha = _load(path)
+    bench["_dir"] = str(path.resolve().parent)
     for key in ("name", "device", "tools"):
         if key not in bench:
             raise ValueError(f"bench file needs '{key}'")
@@ -87,12 +89,18 @@ def open_device(bench: dict, seed: int):
     if "mcp" in dev:
         m = dev["mcp"]
         device = MCPDevice(_resolve(m["command"]), m.get("args"), m.get("env"), ok_field=dev.get("ok_field"))
-        missing = set(bench["tools"]) - device.tool_names
-        if missing:
-            device.close()
-            raise DeviceError(f"bench allows tools the server does not have: {sorted(missing)}")
-        return device
-    raise ValueError("bench device needs 'builtin: sim-psu' or 'mcp: {command, args}'")
+    elif "python" in dev:
+        path = dev.get("path")
+        if path:
+            path = str((Path(bench.get("_dir", ".")) / path).resolve())
+        device = PythonDevice(dev["python"], dev.get("kwargs"), path)
+    else:
+        raise ValueError("bench device needs 'builtin: sim-psu', 'mcp: {command, args}' or 'python: module:Class'")
+    missing = set(bench["tools"]) - device.tool_names
+    if missing:
+        device.close()
+        raise DeviceError(f"bench allows tools the device does not have: {sorted(missing)}")
+    return device
 
 
 def _describe(identity: dict) -> str:
