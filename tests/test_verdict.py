@@ -27,3 +27,8 @@ def test_nothing_judged_is_inconclusive():
     assert judge([], 0)[0] is Verdict.INCONCLUSIVE
     assert judge([ok], 2, not_run_reason="dry-run")[0] is Verdict.INCONCLUSIVE
     assert judge([Attempt()], 0)[0] is Verdict.INCONCLUSIVE
+
+
+def test_refused_case_without_checks_is_error_not_inconclusive():
+    refused = Attempt(error="InterlockError: VOLT 20 exceeds 12")
+    assert judge([refused], 0)[0] is Verdict.ERROR
