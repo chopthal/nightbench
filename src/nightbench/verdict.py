@@ -28,6 +28,8 @@ def judge(attempts: list[Attempt], n_checks: int, not_run_reason: str | None = N
     if not_run_reason:
         return Verdict.INCONCLUSIVE, not_run_reason
     if n_checks == 0:
+        if attempts and attempts[-1].error:
+            return Verdict.ERROR, attempts[-1].error
         return Verdict.INCONCLUSIVE, "case has no checks, so nothing was judged"
     if not attempts:
         return Verdict.INCONCLUSIVE, "no attempt was made"
