@@ -62,3 +62,11 @@ def test_dry_run_sends_nothing_to_device():
     guard.safe_state()
     assert dev.log == []
     assert len(guard.planned) == 4
+
+
+def test_limited_tool_must_pass_the_limited_argument():
+    """Renaming the argument must not slip past the limit."""
+    dev, guard = guarded()
+    with pytest.raises(InterlockError):
+        guard.call("set_voltage", {"voltage": 40})
+    assert dev.log == []
